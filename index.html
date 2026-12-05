@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trail — Task &amp; Sprint Workspace</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+    <!-- Fixed Left Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-header">
+        <a href="#board" class="brand" id="brandLink" aria-label="Trail Home">
+          <span class="brand-mark brand-mark--pills" aria-hidden="true">
+            <span class="brand-pill brand-pill--left"></span>
+            <span class="brand-pill brand-pill--right"></span>
+          </span>
+          <span class="brand-name">Trail</span>
+        </a>
+        <button class="icon-btn sidebar-close-btn" id="sidebarCloseBtn" type="button" aria-label="Close navigation menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Sidebar Quick Action Card -->
+      <div class="sidebar-cta-wrap">
+        <button class="sidebar-cta-card" id="sidebarNewTaskCard" type="button">
+          <span class="sidebar-cta-text">
+            <strong>Start New</strong>
+            <span>Task</span>
+          </span>
+          <span class="sidebar-cta-plus" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+          </span>
+        </button>
+      </div>
+
+      <!-- Main Navigation -->
+      <nav class="sidebar-nav" id="sidebarNav" aria-label="Workspace views">
+        <button class="nav-item is-active" type="button" data-view="overview" aria-current="page">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="9" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="5" rx="1.5"/>
+            <rect x="14" y="12" width="7" height="9" rx="1.5"/>
+            <rect x="3" y="16" width="7" height="5" rx="1.5"/>
+          </svg>
+          <span>Overview</span>
+        </button>
+
+        <button class="nav-item" type="button" data-view="projects">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
+          </svg>
+          <span>Projects</span>
+          <span class="nav-count" id="navProjectsCount">6</span>
+        </button>
+
+        <button class="nav-item" type="button" data-view="list">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4"/>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+          </svg>
+          <span>My Tasks</span>
+          <span class="nav-count" id="navTasksCount">0</span>
+        </button>
+
+        <button class="nav-item" type="button" data-view="board">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="5" height="16" rx="1.2"/>
+            <rect x="10" y="4" width="5" height="11" rx="1.2"/>
+            <rect x="17" y="4" width="4" height="14" rx="1.2"/>
+          </svg>
+          <span>Active Sprints</span>
+        </button>
+
+        <button class="nav-item" type="button" data-view="calendar">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2"/>
+            <path d="M16 2v4M8 2v4M3 10h18"/>
+          </svg>
+          <span>Calendar</span>
+        </button>
+
+        <button class="nav-item" type="button" data-view="inbox">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/>
+            <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
+          </svg>
+          <span>Inbox</span>
+          <span class="nav-badge" id="navInboxUnread">3</span>
+        </button>
+
+        <button class="nav-item" type="button" data-view="reports">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18"/>
+            <path d="M18 17V9M13 17V5M8 17v-3"/>
+          </svg>
+          <span>Reports</span>
+        </button>
+
+        <button class="nav-item" type="button" data-view="settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <!-- Bottom Focus Card (inspired by reference bottom card) -->
+      <div class="sidebar-footer">
+        <div class="focus-promo-card" id="sidebarFocusCard">
+          <div class="focus-promo-icon" aria-hidden="true">
+            <span class="focus-dot" id="sidebarFocusDot"></span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <polyline points="12 7 12 12 15 14"/>
+            </svg>
+          </div>
+          <div class="focus-promo-label">Focus session</div>
+          <div class="focus-promo-time" id="sidebarTimerDisplay">25:00</div>
+          <p class="focus-promo-task" id="sidebarFocusTask">Audit navigation typography</p>
+          <div class="focus-promo-actions">
+            <button class="btn-pill-accent" id="sidebarTimerToggle" type="button">Start Focus</button>
+            <button class="btn-link-muted" id="sidebarTimerReset" type="button">Reset</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <div class="main-column">
+      <!-- Clean Minimal Top Bar (Search on left, + New Task, Bell & Avatar on right) -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open navigation menu">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <line x1="3" y1="12" x2="21" y2="12"/>
+              <line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+          </button>
+
+          <div class="global-search-wrap">
+            <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <path d="m21 21-4.35-4.35"/>
+            </svg>
+            <input
+              type="search"
+              id="globalSearchInput"
+              class="global-search-input"
+              placeholder="Search tasks, projects, or messages..."
+              aria-label="Global search"
+            >
+            <button class="search-clear-btn" id="globalSearchClear" type="button" aria-label="Clear search" hidden>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
+            <kbd class="search-kbd" aria-hidden="true">/</kbd>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button class="btn btn-sm btn-primary" id="addTaskBtn" type="button">+ New Task</button>
+
+          <div class="topbar-action-wrap">
+            <button class="icon-btn" id="notificationsBtn" type="button" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+              <span class="notif-badge" id="notifBadge">3</span>
+            </button>
+            <div class="popover-panel notifications-popover" id="notificationsPopover" hidden>
+              <div class="popover-header">
+                <strong>Notifications</strong>
+                <button class="btn-link" id="markAllReadBtn" type="button">Mark all read</button>
+              </div>
+              <div class="notifications-list" id="notificationsList"></div>
+            </div>
+          </div>
+
+          <div class="topbar-action-wrap">
+            <button class="profile-trigger" id="profileBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Account and workspace menu">
+              <span class="avatar avatar--sm avatar--sage" id="topbarProfileAvatar">EV</span>
+            </button>
+            <div class="popover-menu profile-menu" id="profileMenu" hidden>
+              <div class="popover-label" id="topbarProfileName">Elena Vance</div>
+              <div style="padding:0 8px 6px;font-size:11.5px;color:var(--text-muted);" id="topbarProfileRole">Product Lead</div>
+              <div class="popover-divider"></div>
+              <div class="popover-label">Workspace</div>
+              <button class="popover-item is-active" type="button" data-workspace="all">Northbeam Studio (All)</button>
+              <button class="popover-item" type="button" data-workspace="Brand & Web">Brand &amp; Web</button>
+              <button class="popover-item" type="button" data-workspace="Operations">Operations</button>
+              <button class="popover-item" type="button" data-workspace="Personal">Personal Studio</button>
+              <div class="popover-divider"></div>
+              <button class="popover-item" type="button" data-profile-action="new-project">+ New Project</button>
+              <button class="popover-item" type="button" data-profile-action="my-tasks">View my tasks</button>
+              <button class="popover-item" type="button" data-profile-action="shortcuts">Keyboard shortcuts</button>
+              <button class="popover-item" type="button" data-profile-action="settings">Workspace settings</button>
+              <div class="popover-divider"></div>
+              <button class="popover-item popover-item--danger" type="button" data-profile-action="reset">Reset demo data</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Active View Canvas -->
+      <main class="main-content" id="mainContent" tabindex="-1">
+        <!-- Views rendered dynamically by app.js -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Add / Edit Task Modal -->
+  <div class="modal-backdrop" id="taskModalBackdrop" hidden>
+    <div class="modal" id="taskModal" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="taskModalTitle">New Task</h2>
+          <p class="modal-subtitle" id="taskModalSubtitle">Capture work with clear ownership and timing.</p>
+        </div>
+        <button class="icon-btn" id="taskModalClose" type="button" aria-label="Close task dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form id="taskForm" class="modal-form">
+        <input type="hidden" id="taskIdInput">
+        <div class="form-group">
+          <label for="taskTitleInput">Task title <span class="required-mark">*</span></label>
+          <input type="text" id="taskTitleInput" required placeholder="e.g., Refine onboarding checklist copy">
+        </div>
+
+        <div class="form-row form-row--2">
+          <div class="form-group">
+            <label for="taskProjectInput">Project</label>
+            <select id="taskProjectInput"></select>
+          </div>
+          <div class="form-group">
+            <label for="taskAssigneeInput">Assignee</label>
+            <select id="taskAssigneeInput"></select>
+          </div>
+        </div>
+
+        <div class="form-row form-row--4">
+          <div class="form-group">
+            <label for="taskStatusInput">Status</label>
+            <select id="taskStatusInput">
+              <option value="To Do">To Do</option>
+              <option value="In Progress">In Progress</option>
+              <option value="In Review">In Review</option>
+              <option value="Done">Done</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="taskPriorityInput">Priority</label>
+            <select id="taskPriorityInput">
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="taskDueInput">Due date</label>
+            <input type="date" id="taskDueInput">
+          </div>
+          <div class="form-group">
+            <label for="taskEstimateInput">Estimate</label>
+            <input type="text" id="taskEstimateInput" placeholder="e.g., 2h">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="taskDescInput">Description</label>
+          <textarea id="taskDescInput" rows="3" placeholder="Context, acceptance criteria, or links..."></textarea>
+        </div>
+
+        <div class="form-row form-row--2">
+          <div class="form-group">
+            <label for="taskNotesInput">Notes</label>
+            <textarea id="taskNotesInput" rows="2" placeholder="Working notes or review reminders..."></textarea>
+          </div>
+          <div class="form-group">
+            <label for="taskPreviewInput">Card visual preview</label>
+            <select id="taskPreviewInput">
+              <option value="">None (compact card)</option>
+              <option value="illustration">Illustration sketch</option>
+              <option value="mobile-ui">Mobile UI preview</option>
+              <option value="dashboard-ui">Dashboard preview</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-danger-subtle" id="deleteTaskBtn" type="button" hidden>Delete Task</button>
+          <div class="modal-footer-right">
+            <button class="btn btn-secondary" id="taskModalCancel" type="button">Cancel</button>
+            <button class="btn btn-primary" id="taskModalSave" type="submit">Save Task</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Project Modal -->
+  <div class="modal-backdrop" id="projectModalBackdrop" hidden>
+    <div class="modal modal--sm" id="projectModal" role="dialog" aria-modal="true" aria-labelledby="projectModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="projectModalTitle">New Project</h2>
+          <p class="modal-subtitle">Organize tasks under a calm, focused initiative.</p>
+        </div>
+        <button class="icon-btn" id="projectModalClose" type="button" aria-label="Close project dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form id="projectForm" class="modal-form">
+        <input type="hidden" id="projectIdInput">
+        <div class="form-group">
+          <label for="projectNameInput">Project name <span class="required-mark">*</span></label>
+          <input type="text" id="projectNameInput" required placeholder="e.g., Q1 Brand System">
+        </div>
+
+        <div class="form-row form-row--2">
+          <div class="form-group">
+            <label for="projectFolderInput">Folder</label>
+            <select id="projectFolderInput">
+              <option value="Brand & Web">Brand &amp; Web</option>
+              <option value="Operations">Operations</option>
+              <option value="Personal">Personal</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="projectToneInput">Cover tone</label>
+            <select id="projectToneInput">
+              <option value="sage">Muted Sage</option>
+              <option value="blue">Dusty Blue</option>
+              <option value="sand">Soft Sand</option>
+              <option value="stone">Warm Stone</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row form-row--2">
+          <div class="form-group">
+            <label for="projectStatusInput">Status</label>
+            <select id="projectStatusInput">
+              <option value="Active">Active</option>
+              <option value="Planning">Planning</option>
+              <option value="On Hold">On Hold</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="projectDueInput">Target date</label>
+            <input type="date" id="projectDueInput">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="projectDescInput">Description</label>
+          <textarea id="projectDescInput" rows="3" placeholder="Brief summary of goals and scope..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Assignees</label>
+          <div class="checkbox-pills" id="projectAssigneesGroup"></div>
+        </div>
+
+        <div class="modal-footer">
+          <div></div>
+          <div class="modal-footer-right">
+            <button class="btn btn-secondary" id="projectModalCancel" type="button">Cancel</button>
+            <button class="btn btn-primary" type="submit">Save Project</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Help & Shortcuts Modal -->
+  <div class="modal-backdrop" id="helpModalBackdrop" hidden>
+    <div class="modal modal--sm" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="helpModalTitle">Workspace Guide &amp; Shortcuts</h2>
+          <p class="modal-subtitle">Navigate Trail without lifting your hands.</p>
+        </div>
+        <button class="icon-btn" id="helpModalClose" type="button" aria-label="Close help dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="help-body">
+        <div class="shortcut-list">
+          <div class="shortcut-row"><span>Focus global search</span><kbd>/</kbd></div>
+          <div class="shortcut-row"><span>Create new task</span><kbd>N</kbd></div>
+          <div class="shortcut-row"><span>Switch to Overview</span><kbd>1</kbd></div>
+          <div class="shortcut-row"><span>Switch to Projects</span><kbd>2</kbd></div>
+          <div class="shortcut-row"><span>Switch to List</span><kbd>3</kbd></div>
+          <div class="shortcut-row"><span>Switch to Board</span><kbd>4</kbd></div>
+          <div class="shortcut-row"><span>Switch to Calendar</span><kbd>5</kbd></div>
+          <div class="shortcut-row"><span>Switch to Inbox</span><kbd>6</kbd></div>
+          <div class="shortcut-row"><span>Close dialog or popover</span><kbd>Esc</kbd></div>
+        </div>
+        <p class="help-note">All task edits, comments, checklist updates, and projects are automatically saved in your browser's localStorage.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Invite People Modal -->
+  <div class="modal-backdrop" id="inviteModalBackdrop" hidden>
+    <div class="modal modal--sm" id="inviteModal" role="dialog" aria-modal="true" aria-labelledby="inviteModalTitle">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="inviteModalTitle">Invite Collaborator</h2>
+          <p class="modal-subtitle">Add a teammate to this workspace board.</p>
+        </div>
+        <button class="icon-btn" id="inviteModalClose" type="button" aria-label="Close invite dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+            <path d="M18 6 6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <form id="inviteForm" class="modal-form">
+        <div class="form-group">
+          <label for="inviteNameInput">Full name <span class="required-mark">*</span></label>
+          <input type="text" id="inviteNameInput" required placeholder="e.g., Jonah Reid">
+        </div>
+        <div class="form-group">
+          <label for="inviteRoleInput">Role</label>
+          <input type="text" id="inviteRoleInput" placeholder="e.g., Product Designer">
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="copyInviteLinkBtn" type="button">Copy invite link</button>
+          <div class="modal-footer-right">
+            <button class="btn btn-secondary" id="inviteModalCancel" type="button">Cancel</button>
+            <button class="btn btn-primary" type="submit">Add to Board</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Floating Table Row Actions Menu -->
+  <div class="popover-menu floating-row-menu" id="floatingRowMenu" hidden>
+    <button class="popover-item" type="button" data-float-action="open">Open in Inbox</button>
+    <button class="popover-item" type="button" data-float-action="edit">Edit task</button>
+    <button class="popover-item" type="button" data-float-action="duplicate">Duplicate task</button>
+    <div class="popover-divider"></div>
+    <button class="popover-item popover-item--danger" type="button" data-float-action="delete">Delete task</button>
+  </div>
+
+  <!-- Toast Notification Region -->
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

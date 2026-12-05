@@ -562,6 +562,7 @@
      ======================================================================== */
 
   const appShell = document.getElementById('appShell');
+  const sidebarEl = document.getElementById('sidebar');
   const sidebarNav = document.getElementById('sidebarNav');
   const mainContent = document.getElementById('mainContent');
   const globalSearchInput = document.getElementById('globalSearchInput');
@@ -581,10 +582,13 @@
   const helpModalBackdrop = document.getElementById('helpModalBackdrop');
   const inviteModalBackdrop = document.getElementById('inviteModalBackdrop');
   const inviteForm = document.getElementById('inviteForm');
+  const taskDetailModalBackdrop = document.getElementById('taskDetailModalBackdrop');
+  const taskDetailModalBody = document.getElementById('taskDetailModalBody');
 
   let lastFocusedBeforeModal = null;
   let draggedTaskId = null;
   let floatingMenuTaskId = null;
+  let activeDetailTaskId = null;
 
   /* ========================================================================
      Lookup & Filtering Helpers
@@ -730,14 +734,12 @@
     // Counts
     const visibleProjects = getVisibleProjects();
     const myTasksCount = state.tasks.filter((t) => t.assigneeId === state.userProfile.id && t.status !== 'Done').length;
-    const unreadCount = state.tasks.filter((t) => t.unread).length;
     const notifUnread = state.notifications.filter((n) => n.unread).length;
 
-    document.getElementById('navProjectsCount').textContent = visibleProjects.length;
-    document.getElementById('navTasksCount').textContent = myTasksCount;
-    const inboxBadge = document.getElementById('navInboxUnread');
-    inboxBadge.textContent = unreadCount;
-    inboxBadge.hidden = unreadCount === 0;
+    const navProj = document.getElementById('navProjectsCount');
+    if (navProj) navProj.textContent = visibleProjects.length;
+    const navTasks = document.getElementById('navTasksCount');
+    if (navTasks) navTasks.textContent = myTasksCount;
 
     const notifBadge = document.getElementById('notifBadge');
     notifBadge.textContent = notifUnread;
@@ -1049,7 +1051,7 @@
           <section class="dash-card">
             <div class="dash-card-head">
               <h2 class="dash-card-title">Messages</h2>
-              <button class="btn-link" type="button" data-nav-view="inbox">Inbox</button>
+              <button class="btn-link" type="button" data-nav-view="list">All tasks</button>
             </div>
             <div class="activity-feed">
               ${recentComments.slice(0, 4).map((item) => `
@@ -2097,7 +2099,7 @@
                     ${renderCheckSvg()}
                   </button>
                   <div class="agenda-item-body">
-                    <div class="agenda-item-title ${done ? 'is-done' : ''}" data-edit-task="${escapeHtml(t.id)}">${escapeHtml(t.title)}</div>
+                    <div class="agenda-item-title ${done ? 'is-done' : ''}" data-open-inbox="${escapeHtml(t.id)}">${escapeHtml(t.title)}</div>
                     <div class="agenda-item-meta">${escapeHtml(proj.name)} · ${escapeHtml(t.priority)} · ${escapeHtml(t.estimate || '1h')}</div>
                   </div>
                 </div>
@@ -2218,7 +2220,7 @@
           <div class="form-group">
             <label for="settingsDefaultView">Default landing view</label>
             <select id="settingsDefaultView">
-              ${['overview', 'projects', 'list', 'board', 'calendar', 'inbox'].map((v) => `
+              ${['overview', 'projects', 'list', 'board', 'calendar'].map((v) => `
                 <option value="${v}" ${state.userProfile.defaultView === v ? 'selected' : ''}>${v[0].toUpperCase() + v.slice(1)}</option>
               `).join('')}
             </select>
@@ -2258,7 +2260,6 @@
     switch (state.activeView) {
       case 'projects': html = renderProjectsGallery(); break;
       case 'list': html = renderListView(); break;
-      case 'inbox': html = renderInboxView(); break;
       case 'board': html = renderBoardView(); break;
       case 'calendar': html = renderCalendarView(); break;
       case 'reports': html = renderReportsView(); break;
@@ -2272,7 +2273,11 @@
     syncChrome();
     mainContent.innerHTML = html;
 
-    if (activeId === 'listSearchInput' || activeId === 'inboxSearchInput') {
+    if (taskDetailModalBackdrop && !taskDetailModalBackdrop.hidden && activeDetailTaskId) {
+      renderTaskDetailModal(activeDetailTaskId);
+    }
+
+    if (activeId === 'listSearchInput') {
       const el = document.getElementById(activeId);
       if (el) {
         el.focus();
@@ -2474,6 +2479,192 @@
     }
   }
 
+  function openTaskDetailModal(taskId) {
+    const task = state.tasks.find((t) => t.id === taskId);
+    if (!task) return;
+    lastFocusedBeforeModal = document.activeElement;
+    activeDetailTaskId = task.id;
+    state.selectedInboxTaskId = task.id;
+    if (task.unread) {
+      task.unread = false;
+      saveState();
+      syncChrome();
+    }
+    renderTaskDetailModal(task.id);
+    taskDetailModalBackdrop.hidden = false;
+  }
+
+  function closeTaskDetailModal() {
+    taskDetailModalBackdrop.hidden = true;
+    activeDetailTaskId = null;
+    if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+      lastFocusedBeforeModal.focus();
+    }
+  }
+
+  function renderTaskDetailModal(taskId) {
+    const task = state.tasks.find((t) => t.id === taskId);
+    if (!task) {
+      closeTaskDetailModal();
+      return;
+    }
+    const project = getProject(task.projectId);
+    const members = getTeamMembers();
+    const done = task.status === 'Done';
+    const checklist = task.checklist || [];
+    const attachments = task.attachments || [];
+    const comments = task.comments || [];
+    const keyNum = String(task.id).replace(/[^0-9]/g, '').slice(-3) || '101';
+
+    taskDetailModalBody.innerHTML = `
+      <div class="issue-topbar">
+        <div class="issue-breadcrumb">
+          <span class="issue-key-pill">TR-${escapeHtml(keyNum)}</span>
+          <span>${escapeHtml(project.name)}</span>
+          <span aria-hidden="true">/</span>
+          <span>${escapeHtml(project.folder)}</span>
+        </div>
+        <div class="issue-topbar-actions">
+          <button class="btn btn-xs ${done ? 'btn-secondary' : 'btn-primary'}" type="button" data-issue-toggle="${escapeHtml(task.id)}">
+            ${done ? 'Reopen' : 'Mark Complete'}
+          </button>
+          <button class="btn btn-xs btn-secondary" type="button" data-issue-edit="${escapeHtml(task.id)}">Edit</button>
+          <button class="btn btn-xs btn-danger-subtle" type="button" data-issue-delete="${escapeHtml(task.id)}">Delete</button>
+          <button class="icon-btn icon-btn--sm" id="taskDetailModalClose" type="button" aria-label="Close task detail">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="issue-columns">
+        <div class="issue-main">
+          <h2 class="issue-title" id="taskDetailModalTitle">${escapeHtml(task.title)}</h2>
+
+          <div>
+            <h3 class="detail-section-title">Description</h3>
+            <p class="detail-description">${escapeHtml(task.description || 'No description added yet.')}</p>
+            ${task.notes ? `<div class="detail-notes-box"><strong>Working note:</strong> ${escapeHtml(task.notes)}</div>` : ''}
+          </div>
+
+          <div>
+            <h3 class="detail-section-title">Subtasks / Checklist (${checklist.filter((c) => c.done).length}/${checklist.length})</h3>
+            <div class="checklist-items">
+              ${checklist.map((item) => `
+                <div class="checklist-item ${item.done ? 'is-done' : ''}">
+                  <button class="task-check ${item.done ? 'is-checked' : ''}" type="button" data-issue-check="${escapeHtml(task.id)}" data-check-id="${escapeHtml(item.id)}" aria-label="Toggle checklist item">
+                    ${renderCheckSvg()}
+                  </button>
+                  <span>${escapeHtml(item.text)}</span>
+                </div>
+              `).join('')}
+            </div>
+            <form class="checklist-add-form" id="issueChecklistForm" data-task-id="${escapeHtml(task.id)}">
+              <input type="text" id="issueChecklistInput" placeholder="Add a subtask or checklist step...">
+              <button class="btn btn-sm btn-secondary" type="submit">Add</button>
+            </form>
+          </div>
+
+          ${attachments.length ? `
+            <div>
+              <h3 class="detail-section-title">Attachments (${attachments.length})</h3>
+              <div class="attachments-list">
+                ${attachments.map((att) => `
+                  <button class="attachment-chip" type="button" data-preview-attachment="${escapeHtml(att.name)}">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                    <span>${escapeHtml(att.name)}</span>
+                    <span class="attachment-size">${escapeHtml(att.size)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div>
+            <h3 class="detail-section-title">Activity &amp; Comments</h3>
+            <form class="issue-comment-box" id="issueCommentForm" data-task-id="${escapeHtml(task.id)}">
+              <textarea id="issueCommentInput" placeholder="Add a comment... (Ctrl/Cmd + Enter to post)" aria-label="Add a comment"></textarea>
+              <div class="issue-comment-actions">
+                <button class="btn btn-sm btn-primary" type="submit">Post Comment</button>
+              </div>
+            </form>
+
+            <div class="timeline">
+              ${[...comments].reverse().map((c) => {
+                const author = getMember(c.authorId);
+                if (c.system) {
+                  return `
+                    <div class="timeline-item timeline-item--system">
+                      <span class="avatar avatar--xs avatar--stone" aria-hidden="true">·</span>
+                      <div class="timeline-bubble">
+                        <span class="timeline-text" style="color:var(--text-muted);font-size:12px;">${escapeHtml(author.name)} ${escapeHtml(c.text)} · ${escapeHtml(formatRelativeTime(c.timestamp))}</span>
+                      </div>
+                    </div>
+                  `;
+                }
+                return `
+                  <div class="timeline-item">
+                    ${renderAvatar(author, 'avatar--sm')}
+                    <div class="timeline-bubble">
+                      <div class="timeline-head">
+                        <span class="timeline-author">${escapeHtml(author.name)}</span>
+                        <span class="timeline-time">${escapeHtml(formatRelativeTime(c.timestamp))}</span>
+                      </div>
+                      <p class="timeline-text">${escapeHtml(c.text)}</p>
+                    </div>
+                  </div>
+                `;
+              }).join('') || `<p style="margin:0;font-size:12.5px;color:var(--text-muted);">No comments yet.</p>`}
+            </div>
+          </div>
+        </div>
+
+        <aside class="issue-aside" aria-label="Task properties">
+          <div class="issue-status-row">
+            <select class="filter-select" id="issueStatusSelect" data-task-id="${escapeHtml(task.id)}" aria-label="Status">
+              ${['To Do', 'In Progress', 'In Review', 'Done'].map((s) => `<option value="${s}" ${task.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+            <select class="filter-select" id="issuePrioritySelect" data-task-id="${escapeHtml(task.id)}" aria-label="Priority">
+              ${['High', 'Medium', 'Low'].map((pr) => `<option value="${pr}" ${task.priority === pr ? 'selected' : ''}>${pr} Priority</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="issue-prop-card">
+            <div class="issue-prop-heading">Details</div>
+
+            <div class="issue-prop-row">
+              <span class="issue-prop-label">Assignee</span>
+              <select class="issue-prop-control" id="issueAssigneeSelect" data-task-id="${escapeHtml(task.id)}" aria-label="Assignee">
+                ${members.map((m) => `<option value="${escapeHtml(m.id)}" ${task.assigneeId === m.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="issue-prop-row">
+              <span class="issue-prop-label">Project</span>
+              <select class="issue-prop-control" id="issueProjectSelect" data-task-id="${escapeHtml(task.id)}" aria-label="Project">
+                ${state.projects.map((p) => `<option value="${escapeHtml(p.id)}" ${task.projectId === p.id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}
+              </select>
+            </div>
+
+            <div class="issue-prop-row">
+              <span class="issue-prop-label">Due date</span>
+              <input class="issue-prop-control" type="date" id="issueDueInput" data-task-id="${escapeHtml(task.id)}" value="${escapeHtml(task.dueDate || '')}" aria-label="Due date">
+            </div>
+
+            <div class="issue-prop-row">
+              <span class="issue-prop-label">Estimate</span>
+              <input class="issue-prop-control" type="text" id="issueEstimateInput" data-task-id="${escapeHtml(task.id)}" value="${escapeHtml(task.estimate || '1h')}" aria-label="Estimate">
+            </div>
+
+            <div class="issue-prop-row">
+              <span class="issue-prop-label">Updated</span>
+              <span style="font-size:12.5px;color:var(--text-secondary);">${escapeHtml(formatRelativeTime(task.updatedAt))}</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    `;
+  }
+
   function closeAllPopovers() {
     notificationsPopover.hidden = true;
     notificationsBtn.setAttribute('aria-expanded', 'false');
@@ -2487,8 +2678,15 @@
      Event Listeners
      ======================================================================== */
 
-  // Sidebar navigation (delegated + direct fallback)
-  if (sidebarNav) {
+  // Sidebar navigation (single clean delegated listener)
+  if (sidebarEl) {
+    sidebarEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.nav-item[data-view]');
+      if (btn && btn.dataset.view) {
+        setView(btn.dataset.view);
+      }
+    });
+  } else if (sidebarNav) {
     sidebarNav.addEventListener('click', (e) => {
       const btn = e.target.closest('.nav-item[data-view]');
       if (btn && btn.dataset.view) {
@@ -2496,11 +2694,6 @@
       }
     });
   }
-  document.querySelectorAll('.sidebar-nav .nav-item').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (btn.dataset.view) setView(btn.dataset.view);
-    });
-  });
 
   document.getElementById('brandLink').addEventListener('click', (e) => {
     e.preventDefault();
@@ -2554,13 +2747,12 @@
     if (!btn) return;
     const notif = state.notifications.find((n) => n.id === btn.dataset.notifId);
     if (notif) notif.unread = false;
-    if (btn.dataset.taskId) {
-      state.selectedInboxTaskId = btn.dataset.taskId;
-      state.activeView = 'inbox';
-    }
     closeAllPopovers();
     saveState();
     render();
+    if (btn.dataset.taskId) {
+      openTaskDetailModal(btn.dataset.taskId);
+    }
   });
 
   // Profile & workspace menu
@@ -2609,8 +2801,7 @@
     const act = btn.dataset.floatAction;
     closeAllPopovers();
     if (act === 'open') {
-      state.selectedInboxTaskId = taskId;
-      setView('inbox');
+      openTaskDetailModal(taskId);
     } else if (act === 'edit') {
       openTaskModal({ taskId });
     } else if (act === 'duplicate') {
@@ -2837,6 +3028,145 @@
     showToast(`Added ${name} to workspace`);
   });
 
+  // Jira-Style In-Page Task Detail Modal Events
+  taskDetailModalBackdrop.addEventListener('click', (e) => {
+    if (e.target === taskDetailModalBackdrop) closeTaskDetailModal();
+  });
+
+  taskDetailModalBody.addEventListener('click', (e) => {
+    if (e.target.closest('#taskDetailModalClose')) {
+      closeTaskDetailModal();
+      return;
+    }
+
+    const toggleBtn = e.target.closest('[data-issue-toggle]');
+    if (toggleBtn) {
+      toggleTaskComplete(toggleBtn.dataset.issueToggle);
+      return;
+    }
+
+    const editBtn = e.target.closest('[data-issue-edit]');
+    if (editBtn) {
+      const id = editBtn.dataset.issueEdit;
+      closeTaskDetailModal();
+      openTaskModal({ taskId: id });
+      return;
+    }
+
+    const delBtn = e.target.closest('[data-issue-delete]');
+    if (delBtn) {
+      const id = delBtn.dataset.issueDelete;
+      closeTaskDetailModal();
+      deleteTask(id);
+      return;
+    }
+
+    const checkBtn = e.target.closest('[data-issue-check]');
+    if (checkBtn) {
+      const task = state.tasks.find((t) => t.id === checkBtn.dataset.issueCheck);
+      if (task && task.checklist) {
+        const item = task.checklist.find((c) => c.id === checkBtn.dataset.checkId);
+        if (item) {
+          item.done = !item.done;
+          task.updatedAt = Date.now();
+          saveState();
+          render();
+          showToast(item.done ? 'Subtask completed' : 'Subtask reopened');
+        }
+      }
+      return;
+    }
+
+    const attBtn = e.target.closest('[data-preview-attachment]');
+    if (attBtn) {
+      showToast(`Opened preview for ${attBtn.dataset.previewAttachment}`);
+    }
+  });
+
+  taskDetailModalBody.addEventListener('change', (e) => {
+    const taskId = e.target.dataset.taskId;
+    if (!taskId) return;
+    const task = state.tasks.find((t) => t.id === taskId);
+    if (!task) return;
+
+    if (e.target.id === 'issueStatusSelect') {
+      updateTaskStatus(taskId, e.target.value);
+    } else if (e.target.id === 'issuePrioritySelect') {
+      task.priority = e.target.value;
+      task.updatedAt = Date.now();
+      saveState();
+      render();
+      showToast(`Priority set to ${task.priority}`);
+    } else if (e.target.id === 'issueAssigneeSelect') {
+      task.assigneeId = e.target.value;
+      task.updatedAt = Date.now();
+      saveState();
+      render();
+      showToast(`Assigned to ${getMember(task.assigneeId).name}`);
+    } else if (e.target.id === 'issueProjectSelect') {
+      task.projectId = e.target.value;
+      task.updatedAt = Date.now();
+      saveState();
+      render();
+      showToast(`Moved to ${getProject(task.projectId).name}`);
+    } else if (e.target.id === 'issueDueInput') {
+      task.dueDate = e.target.value;
+      task.updatedAt = Date.now();
+      saveState();
+      render();
+      showToast('Due date updated');
+    } else if (e.target.id === 'issueEstimateInput') {
+      task.estimate = e.target.value.trim() || '1h';
+      task.updatedAt = Date.now();
+      saveState();
+      render();
+      showToast('Estimate updated');
+    }
+  });
+
+  taskDetailModalBody.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const taskId = e.target.dataset.taskId;
+    const task = state.tasks.find((t) => t.id === taskId);
+    if (!task) return;
+
+    if (e.target.id === 'issueChecklistForm') {
+      const input = document.getElementById('issueChecklistInput');
+      const text = input ? input.value.trim() : '';
+      if (!text) return;
+      task.checklist = task.checklist || [];
+      task.checklist.push({ id: makeId('chk'), text, done: false });
+      task.updatedAt = Date.now();
+      saveState();
+      render();
+      showToast('Subtask added');
+    } else if (e.target.id === 'issueCommentForm') {
+      const input = document.getElementById('issueCommentInput');
+      const text = input ? input.value.trim() : '';
+      if (!text) return;
+      task.comments = task.comments || [];
+      task.comments.push({
+        id: makeId('cm'),
+        authorId: state.userProfile.id,
+        text,
+        timestamp: Date.now(),
+        system: false
+      });
+      task.updatedAt = Date.now();
+      saveState();
+      render();
+      showToast('Comment posted');
+    }
+  });
+
+  taskDetailModalBody.addEventListener('keydown', (e) => {
+    if (e.target.id === 'issueCommentInput' && (e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      const form = document.getElementById('issueCommentForm');
+      if (form) form.requestSubmit();
+    }
+  });
+
   /* ========================================================================
      Delegated Events Inside #mainContent
      ======================================================================== */
@@ -2850,11 +3180,10 @@
       return;
     }
 
-    // 2. Open task in Inbox detail view
+    // 2. Open Jira-style Task Detail Modal on the current page
     const openInboxBtn = e.target.closest('[data-open-inbox]');
     if (openInboxBtn) {
-      state.selectedInboxTaskId = openInboxBtn.dataset.openInbox;
-      setView('inbox');
+      openTaskDetailModal(openInboxBtn.dataset.openInbox);
       return;
     }
 
@@ -3291,6 +3620,7 @@
     if (e.key === 'Escape') {
       closeAllPopovers();
       appShell.classList.remove('is-sidebar-open');
+      if (!taskDetailModalBackdrop.hidden) closeTaskDetailModal();
       if (!taskModalBackdrop.hidden) closeTaskModal();
       if (!projectModalBackdrop.hidden) closeProjectModal();
       if (!helpModalBackdrop.hidden) closeHelpModal();
@@ -3314,7 +3644,6 @@
     else if (e.key === '3') setView('list');
     else if (e.key === '4') setView('board');
     else if (e.key === '5') setView('calendar');
-    else if (e.key === '6') setView('inbox');
   });
 
   /* ========================================================================

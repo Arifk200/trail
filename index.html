@@ -89,15 +89,6 @@
           <span>Calendar</span>
         </button>
 
-        <button class="nav-item" type="button" data-view="inbox">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/>
-            <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>
-          </svg>
-          <span>Inbox</span>
-          <span class="nav-badge" id="navInboxUnread">3</span>
-        </button>
-
         <button class="nav-item" type="button" data-view="reports">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M3 3v18h18"/>
@@ -415,7 +406,6 @@
           <div class="shortcut-row"><span>Switch to List</span><kbd>3</kbd></div>
           <div class="shortcut-row"><span>Switch to Board</span><kbd>4</kbd></div>
           <div class="shortcut-row"><span>Switch to Calendar</span><kbd>5</kbd></div>
-          <div class="shortcut-row"><span>Switch to Inbox</span><kbd>6</kbd></div>
           <div class="shortcut-row"><span>Close dialog or popover</span><kbd>Esc</kbd></div>
         </div>
         <p class="help-note">All task edits, comments, checklist updates, and projects are automatically saved in your browser's localStorage.</p>
@@ -457,9 +447,16 @@
     </div>
   </div>
 
+  <!-- Jira-Style In-Page Task Detail Modal -->
+  <div class="modal-backdrop" id="taskDetailModalBackdrop" hidden>
+    <div class="modal modal--issue" id="taskDetailModal" role="dialog" aria-modal="true" aria-labelledby="taskDetailModalTitle">
+      <div id="taskDetailModalBody" class="issue-modal-shell"></div>
+    </div>
+  </div>
+
   <!-- Floating Table Row Actions Menu -->
   <div class="popover-menu floating-row-menu" id="floatingRowMenu" hidden>
-    <button class="popover-item" type="button" data-float-action="open">Open in Inbox</button>
+    <button class="popover-item" type="button" data-float-action="open">Open details</button>
     <button class="popover-item" type="button" data-float-action="edit">Edit task</button>
     <button class="popover-item" type="button" data-float-action="duplicate">Duplicate task</button>
     <div class="popover-divider"></div>
